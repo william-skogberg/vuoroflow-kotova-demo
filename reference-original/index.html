@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#11243b" />
+  <meta name="description" content="VuoroFlow on fiktiivinen siivousvuorojen ohjauksen minidemo." />
+  <title>VuoroFlow | Siivousvuorojen ohjaus – demo</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-icon" aria-hidden="true"><span></span><span></span><span></span><span></span></div><div><strong>vuoro<span>flow</span></strong><small>TYÖNJOHDON DEMO</small></div></div>
+      <div class="nav-label">TYÖTILA</div>
+      <nav aria-label="Päävalikko">
+        <button class="nav-item selected" data-action="go-tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg> Päivän työvuorot <span>01</span></button>
+        <button class="nav-item" data-action="go-exceptions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.7 19a2 2 0 0 0 1.8 3h15a2 2 0 0 0 1.8-3L12 3Z"/><path d="M12 9v5M12 18h.01"/></svg> Poikkeamat <span id="side-exceptions">0</span></button>
+        <button class="nav-item" data-action="go-log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 3v6h6M12 7v5l3 2"/></svg> Tapahtumaloki</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="environment-dot"><i></i> ERILLINEN DEMOYMPÄRISTÖ</div>
+        <p>Kaikki nimet ja asiakaskohteet ovat kuvitteellisia. Ei yhteyksiä ulkoisiin järjestelmiin.</p>
+        <div class="sidebar-footer">KOTOVA • REKRYTOINTITEHTÄVÄ <br/>Itsenäinen esimerkkitoteutus</div>
+      </div>
+    </aside>
+
+    <main class="main" id="main-content">
+      <header class="topbar">
+        <div><p class="eyebrow">SIIVOUSPALVELUIDEN TOIMINNANOHJAUS <span class="dot-sep">/</span> TYÖVUOROT</p><h1>Päivän työvuorot<span class="heading-period">.</span></h1><p class="subheading">Maanantai 30.11.2026 <span class="separator">•</span> Helsingin alue <span class="separator">•</span> Simuloitu työpäivä</p></div>
+        <div class="header-actions"><button class="button button-subtle" data-action="reset" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 3v6h6"/></svg> Palauta demo</button><button class="button button-primary" id="absence-button" data-action="absence" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg> Simuloi sairauspoissaolo</button></div>
+      </header>
+
+      <section class="scenario" id="scenario" aria-live="polite"></section>
+      <section class="stats" id="stats" aria-label="Työpäivän tilanne"></section>
+
+      <div class="content-grid">
+        <section class="panel task-panel" id="tasks-section" aria-labelledby="tasks-heading">
+          <div class="panel-heading"><div><p class="section-kicker">AIKATAULU</p><h2 id="tasks-heading">Siivouskäynnit <span id="task-count"></span></h2></div><div class="legend"><span class="legend-dot scheduled"></span> Varattu <span class="legend-dot open"></span> Avoin <span class="legend-dot escalated"></span> Eskaloitu</div></div>
+          <div class="filter-bar" role="group" aria-label="Suodata siivouskäyntejä"><button class="filter active" data-filter="all">Kaikki</button><button class="filter" data-filter="open">Avoimet <span id="filter-open">0</span></button><button class="filter" data-filter="escalated">Eskaloidut <span id="filter-escalated">0</span></button></div>
+          <div id="task-list" class="task-list"></div>
+        </section>
+
+        <aside class="panel detail-panel" aria-labelledby="details-heading"><div class="panel-heading details-heading"><div><p class="section-kicker">TYÖNJOHDON TYÖKALUT</p><h2 id="details-heading">Vuoron tiedot</h2></div><div class="detail-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"/></svg></div></div><div id="details" class="details-content"></div></aside>
+      </div>
+
+      <section class="log-panel" id="log-section" aria-labelledby="log-heading"><div class="log-intro"><div><p class="section-kicker">JÄLJITETTÄVYYS</p><h2 id="log-heading">Tapahtumaloki</h2></div><p>Muutokset tallentuvat vain tähän selaimeen.</p></div><div id="event-log" class="event-log"></div></section>
+      <footer class="main-footer"><span>VuoroFlow <b>DEMO</b> <span class="footer-sep">/</span> Ei tuotantokäyttöön</span><span>Poissaolot, sijaisvalinnat ja poikkeamat • Kaikki tiedot kuvitteellisia</span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="src/app.mjs"></script>
+</body>
+</html>

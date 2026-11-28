@@ -1,0 +1,20 @@
+# Windows, Python, JS and local database artifacts
+.env
+.env.*
+!.env.example
+.venv/
+.uv-cache/
+.python-packages/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+node_modules/
+frontend/dist/
+coverage/
+playwright-report/
+test-results/
+*.db
+*.sqlite
+*.sqlite3
+.DS_Store
+Thumbs.db
