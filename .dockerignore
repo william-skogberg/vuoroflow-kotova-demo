@@ -1,0 +1,10 @@
+.git
+.venv
+.uv-cache
+.python-packages
+**/node_modules
+frontend/dist
+*.db
+*.sqlite*
+screenshots
+reference-original

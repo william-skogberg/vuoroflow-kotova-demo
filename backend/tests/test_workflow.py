@@ -1,4 +1,6 @@
 from uuid import uuid4
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 from fastapi.testclient import TestClient
 
@@ -72,4 +74,24 @@ def test_missing_resources_and_malformed_input():
     client, headers = TestClient(app), session()
     assert client.get("/api/demo/tasks/nope/candidates", headers=headers).status_code == 404
     assert client.post("/api/demo/absences", headers=headers, json={"employee_id": "nope"}).status_code == 404
-    assert client.post("/api/demo/tasks/t1/escalate", headers=headers, json={"note": "ok"}).status_code == 422
+    invalid = client.post("/api/demo/tasks/t1/escalate", headers=headers, json={"note": "ok"})
+    assert invalid.status_code == 422
+    assert invalid.json()["detail"] == "Pyynnön tiedot ovat virheelliset."
+
+
+def test_simultaneous_assignment_has_one_winner():
+    headers = session()
+    client = TestClient(app)
+    assert client.post("/api/demo/absences", headers=headers, json={"employee_id": "e1"}).status_code == 200
+    barrier = Barrier(2)
+
+    def assign(employee_id):
+        barrier.wait()
+        return TestClient(app).post("/api/demo/tasks/t1/assign", headers=headers, json={"employee_id": employee_id}).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(assign, ["e2", "e3"]))
+    assert sorted(results) == [200, 409]
+    state = client.get("/api/demo", headers=headers).json()
+    assert state["stats"]["coverage"] == 86
+    assert len(state["events"]) == 3

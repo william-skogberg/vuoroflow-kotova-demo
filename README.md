@@ -28,6 +28,19 @@ npm run dev
 
 Avaa selaimessa `http://127.0.0.1:5173`. Käyttöliittymä ja API ovat kehityksessä eri paikallisissa porteissa; Viten välityspalvelin hoitaa API-pyynnöt. Paikallinen SQLite-tiedosto syntyy automaattisesti eikä kuulu Git-versiohallintaan.
 
+Jos Windowsin sovellusten valvonta estää virtuaaliympäristön Pythonin tai SQLAlchemyn natiivimoduulin, käytä projektin juuresta tätä paikallista vaihtoehtoa:
+
+```powershell
+$env:UV_CACHE_DIR = Join-Path (Get-Location) '.uv-cache'
+$pythonExe = (uv python find 3.12).Trim()
+uv pip install --python $pythonExe --target .python-packages -r backend\requirements.txt
+$env:PYTHONPATH = "$(Join-Path (Get-Location) '.python-packages');$(Join-Path (Get-Location) 'backend')"
+$env:DISABLE_SQLALCHEMY_CEXT_RUNTIME = '1'
+& $pythonExe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Tämä kiertotapa koskee vain paikallista Windows-ympäristöä; Docker ja CI käyttävät tavallista Python-asennusta.
+
 ## Tarkistukset
 
 ```powershell
@@ -54,3 +67,24 @@ Työnjohto voi merkitä Ainon poissaolon, nähdä perustellut sijaisvaihtoehdot,
 | POST | `/api/demo/reset` | Palauta nykyinen demosessio |
 
 Kaikki demopyynnöt lähettävät `X-Demo-Session`-otsakkeessa selaimen luoman UUID:n. Palvelin tarkistaa osaamisen, työvuoron ja päällekkäiset käynnit ennen sijoitusta. Siirtymävaraus on saman alueen sisällä 10 minuuttia ja alueiden välillä 20 minuuttia. Sijaiset järjestetään saman alueen ja nykyisen työmäärän mukaan; tämä on deterministinen demoarvio, ei optimointi tai reaaliaikainen reittilaskenta. Virheellinen tilasiirtymä palauttaa 409, puuttuva kohde 404 ja virheellinen syöte 422.
+
+## Testaus ja käyttöönotto
+
+Selainpolku suoritetaan käynnissä olevaa palvelua vasten tai Playwright käynnistää palvelun itse:
+
+```powershell
+cd frontend
+npx playwright install chromium
+npm run test:e2e
+```
+
+Docker rakentaa käyttöliittymän ja palvelee sen samasta osoitteesta kuin API:
+
+```powershell
+docker build -t vuoroflow .
+docker run --rm -p 8000:8000 vuoroflow
+```
+
+Avaa `http://127.0.0.1:8000`. Julkiseen käyttöönottoon tarvitaan uusi julkinen GitHub-repositorio ja Dockeria tukeva palvelu. Säiliön oletusarvoinen SQLite-tiedosto on väliaikainen: tilanne voi palautua palvelun uudelleenkäynnistyksessä. Pysyvään tallennukseen tarvitaan pysyvä levy tai PostgreSQL-yhteys (`DATABASE_URL=postgresql+psycopg://...`). Demosessioiden tunnisteet eivät ole tunnistautumista, eikä demo sovellu oikeiden henkilötietojen käsittelyyn. Sessioille ei ole automaattista vanhenemista; julkisessa pitkäaikaisessa käytössä tarvitaan siivouskäytäntö.
+
+Automaattinen CI ajaa Python-testit, käyttöliittymän buildin ja Playwright-selainpolun. Todelliset käyttöliittymäkuvat ovat [työpöytänäkymä](screenshots/desktop-initial.png) ja [mobiilin poikkeustilanne](screenshots/mobile-exception.png).

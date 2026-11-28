@@ -13,6 +13,7 @@ frontend/dist/
 *.tsbuildinfo
 coverage/
 playwright-report/
+.playwright-mcp/
 test-results/
 *.db
 *.sqlite

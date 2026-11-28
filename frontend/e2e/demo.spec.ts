@@ -1,0 +1,25 @@
+import { expect, test } from '@playwright/test'
+
+test('poissaolo, sijainen, eskalointi, päivitys ja palautus', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto('/')
+  await expect(page.getByText('100 %')).toBeVisible()
+  await page.getByRole('button', { name: 'Palauta demo' }).click()
+  await page.getByRole('button', { name: 'Simuloi sairauspoissaolo' }).click()
+  await expect(page.getByText('71 %')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sijaisvaihtoehdot' })).toBeVisible()
+  await expect(page.getByText('Mika Korpi', { exact: true }).last()).toBeVisible()
+  await page.getByRole('button', { name: 'Valitse sijaiseksi' }).first().click()
+  await expect(page.getByText('86 %')).toBeVisible()
+  await expect(page.getByText('Sopivaa sijaista ei löytynyt. Työ vaatii työnjohdon ratkaisun.')).toBeVisible()
+  await page.getByRole('button', { name: 'Eskaloi työnjohdolle' }).click()
+  await expect(page.getByRole('button', { name: /Puro-laboratorio.*Eskaloitu/ })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('86 %')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Puro-laboratorio.*Eskaloitu/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Palauta demo' }).click()
+  await expect(page.getByText('100 %')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Simuloi sairauspoissaolo' })).toBeEnabled()
+  expect(errors).toEqual([])
+})
