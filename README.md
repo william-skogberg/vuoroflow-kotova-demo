@@ -39,4 +39,18 @@ npm run build
 
 ## Toteutuksen tila
 
-Ensimmäinen vaihe sisältää deterministisen alkutilanteen, erilliset demosessiot, `/api/demo`-rajapinnan ja APIsta latautuvan suomenkielisen näkymän. Poissaolo-, sijaisvalinta-, eskalointi- ja palautustoiminnot lisätään seuraavissa vaiheissa.
+Työnjohto voi merkitä Ainon poissaolon, nähdä perustellut sijaisvaihtoehdot, vahvistaa Mikan Kide-toimistoon ja eskaloida Puro-laboratorion. Eskaloitu käynti pysyy miehittämättömänä. Tapahtumaloki ja tilanne tallentuvat nykyiseen demosessioon. Palautus koskee vain kyseistä sessiota.
+
+## Rajapinta ja säännöt
+
+| Menetelmä | Polku | Toiminto |
+| --- | --- | --- |
+| GET | `/api/health` | Palvelun tila |
+| GET | `/api/demo` | Päivän tilanne ja tunnusluvut |
+| POST | `/api/demo/absences` | `{"employee_id":"e1"}` |
+| GET | `/api/demo/tasks/{id}/candidates` | Kelvolliset ja muut työntekijät perusteluineen |
+| POST | `/api/demo/tasks/{id}/assign` | `{"employee_id":"e2"}` |
+| POST | `/api/demo/tasks/{id}/escalate` | `{"note":"Sijaista ei löydy."}` |
+| POST | `/api/demo/reset` | Palauta nykyinen demosessio |
+
+Kaikki demopyynnöt lähettävät `X-Demo-Session`-otsakkeessa selaimen luoman UUID:n. Palvelin tarkistaa osaamisen, työvuoron ja päällekkäiset käynnit ennen sijoitusta. Siirtymävaraus on saman alueen sisällä 10 minuuttia ja alueiden välillä 20 minuuttia. Sijaiset järjestetään saman alueen ja nykyisen työmäärän mukaan; tämä on deterministinen demoarvio, ei optimointi tai reaaliaikainen reittilaskenta. Virheellinen tilasiirtymä palauttaa 409, puuttuva kohde 404 ja virheellinen syöte 422.
