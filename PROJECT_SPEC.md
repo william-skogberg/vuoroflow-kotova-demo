@@ -17,7 +17,9 @@ A cleaning-company supervisor must react to a last-minute employee absence. They
 4. Assign **Mika Korpi**. The visit becomes assigned and the coverage metric updates.
 5. Select **Puro-laboratorio, 13:00–14:30**; no available employee has the required specialist skill.
 6. Click **Eskaloi työnjohdolle**. The visit stays uncovered and becomes marked as escalated with a visible audit event.
-7. Refresh the browser: the demo session retains its state. Click **Palauta demo** to reset this session to its initial state.
+7. After escalation, explicitly check the qualified standby employee Sara Lehto's availability. This is a deterministic backend demo simulation, with no real notification or integration. Until the check, Sara is not an ordinary replacement candidate.
+8. If Sara is available, the supervisor confirms her assignment to Puro-laboratorio. The server revalidates skill, availability, shift, travel-buffer conflicts and escalated task state, then clears the escalation. The final state is **7/7 = 100% coverage**; the prior **6/7 = 86%** escalated state remains a valid intermediate result.
+9. Refresh the browser: the demo session retains its state. Click **Palauta demo** to reset this session to its initial state.
 
 All UI copy, validation messages and public documentation intended for Kotova should be in **Finnish**; internal code comments, tests and architecture docs may be in English.
 
@@ -86,6 +88,8 @@ Baseline fixture:
 - `t2`: Puro-laboratorio, Kallio, 13:00–14:30, requires `erikois`. **No suitable replacement** in the baseline absence state.
 - Assign `t1` to `e2`: **6/7 = 86% coverage**, 1 open.
 - Escalate `t2`: still **6/7 = 86% coverage**, 0 open, 1 escalated (not 'all visits covered').
+- The seventh fictional worker, Sara Lehto, is an unassigned standby employee trained in `erikois`, with a shift covering `t2`. She is excluded from ordinary candidate search and assignment until the explicit standby workflow. Checking her availability is a backend simulation, and the supervisor must separately confirm the assignment.
+- Confirm Sara for escalated `t2`: **7/7 = 100% coverage**, 0 open, 0 escalated. If she is unavailable or any validation fails, `t2` stays escalated and uncovered.
 
 Do not add randomness that makes the main demo scenario unpredictable. A visually compelling progress indicator may guide the evaluator through the steps, but the normal dashboard should remain usable.
 
@@ -106,6 +110,7 @@ Business invariants:
 - Reject a second absence for the same employee without duplicate state changes.
 - Avoid double assignment under simultaneous requests: mutation must check current state and commit atomically (use transaction and appropriate serialization/version checks).
 - Escalation must be explicitly triggered, auditable, idempotent or safely conflict-handled, and remain visibly unresolved.
+- A standby availability check and confirmed escalated-task assignment are separate, auditable, session-scoped transactions. An unsuccessful check or assignment never improves coverage.
 - KPI 'coverage' always means **assigned / total**, rounded to a whole percentage.
 
 ## 6. Example API contract

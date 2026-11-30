@@ -9,7 +9,8 @@ VuoroFlow on kuvitteellinen työnjohdon demo siivouskäyntien poikkeustilanteide
 1. Ilmoita Aino Laineen poissaolo. Kide-toimiston ja Puro-laboratorion käynnit jäävät ilman tekijää.
 2. Vertaa Kide-toimiston sijaisvaihtoehtoja ja vahvista Mika Korpi. Järjestys perustuu osaamiseen, aikatauluun ja alueeseen; työnjohto tekee päätöksen.
 3. Tarkista Puro-laboratorio. Erikoisosaavaa sijaista ei ole saatavilla, joten eskaloi käynti työnjohdolle.
-4. Lopputuloksessa kattavuus on 86 %: Kide on miehitetty, mutta Puro odottaa yhä työnjohdon ratkaisua. **Palauta demo** aloittaa saman polun uudelleen.
+4. Eskaloinnin jälkeen kattavuus on 86 %: Puro odottaa yhä ratkaisua. Valitse **Tarkista varahenkilö**. Saatavuuden tarkistus on palvelimen demosimulaatio, ei oikea yhteydenotto.
+5. Tarkista erikoissiivoukseen pätevän Sara Lehdon tiedot ja vahvista sijoitus. Lopputulos on 7/7 miehitettyä käyntiä ja 100 % kattavuus. **Palauta demo** aloittaa saman polun uudelleen.
 
 ## Arkkitehtuuri
 
@@ -61,7 +62,7 @@ npm run build
 
 ## Toteutuksen tila
 
-Työnjohto voi ilmoittaa Ainon poissaolon, nähdä heti vapautuneet käynnit, vertailla perusteltuja sijaisvaihtoehtoja, vahvistaa Mikan Kide-toimistoon ja eskaloida Puro-laboratorion. Nelivaiheinen opastus seuraa palvelimelle tallennettua tilannetta myös sivun päivityksen jälkeen. Eskaloitu käynti pysyy miehittämättömänä, joten lopputuloksessa kattavuus on 86 %. Tapahtumaloki ja tilanne tallentuvat nykyiseen demosessioon. Palautus koskee vain kyseistä sessiota.
+Työnjohto voi ilmoittaa Ainon poissaolon, nähdä heti vapautuneet käynnit, vertailla perusteltuja sijaisvaihtoehtoja, vahvistaa Mikan Kide-toimistoon ja eskaloida Puro-laboratorion. Eskaloinnin 86 %:n tilanne näkyy ennen erillistä varahenkilön saatavuustarkistusta. Sara Lehto on kuvitteellinen, erikoissiivoukseen pätevä varahenkilö. Tarkistus on palvelimen demosimulaatio ilman viestiä tai ulkoista integraatiota; työnjohto vahvistaa sijoituksen erikseen. Hyväksytty sijoitus nostaa kattavuuden 100 %:iin. Opastus, tapahtumaloki ja tilanne säilyvät nykyisessä demosessiossa myös sivun päivityksen jälkeen. Palautus koskee vain kyseistä sessiota.
 
 ## Rajapinta ja säännöt
 
@@ -73,6 +74,8 @@ Työnjohto voi ilmoittaa Ainon poissaolon, nähdä heti vapautuneet käynnit, ve
 | GET | `/api/demo/tasks/{id}/candidates` | Kelvolliset ja muut työntekijät perusteluineen |
 | POST | `/api/demo/tasks/{id}/assign` | `{"employee_id":"e2"}` |
 | POST | `/api/demo/tasks/{id}/escalate` | `{"note":"Sijaista ei löydy."}` |
+| POST | `/api/demo/tasks/{id}/standby/check` | Simuloi varahenkilön saatavuustarkistus nykyisessä sessiossa |
+| POST | `/api/demo/tasks/{id}/standby/assign` | `{"employee_id":"e7"}`: vahvista tarkistettu varahenkilö eskaloituun käyntiin |
 | POST | `/api/demo/reset` | Palauta nykyinen demosessio |
 
 Kaikki demopyynnöt lähettävät `X-Demo-Session`-otsakkeessa selaimen luoman UUID:n. Palvelin tarkistaa osaamisen, työvuoron ja päällekkäiset käynnit ennen sijoitusta. Siirtymävaraus on saman alueen sisällä 10 minuuttia ja alueiden välillä 20 minuuttia. Sijaiset järjestetään saman alueen ja nykyisen työmäärän mukaan; tämä on deterministinen demoarvio, ei optimointi tai reaaliaikainen reittilaskenta. Virheellinen tilasiirtymä palauttaa 409, puuttuva kohde 404 ja virheellinen syöte 422.
