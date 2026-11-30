@@ -85,6 +85,18 @@ docker build -t vuoroflow .
 docker run --rm -p 8000:8000 vuoroflow
 ```
 
-Avaa `http://127.0.0.1:8000`. Julkiseen käyttöönottoon tarvitaan uusi julkinen GitHub-repositorio ja Dockeria tukeva palvelu. Säiliön oletusarvoinen SQLite-tiedosto on väliaikainen: tilanne voi palautua palvelun uudelleenkäynnistyksessä. Pysyvään tallennukseen tarvitaan pysyvä levy tai PostgreSQL-yhteys (`DATABASE_URL=postgresql+psycopg://...`). Demosessioiden tunnisteet eivät ole tunnistautumista, eikä demo sovellu oikeiden henkilötietojen käsittelyyn. Sessioille ei ole automaattista vanhenemista; julkisessa pitkäaikaisessa käytössä tarvitaan siivouskäytäntö.
+Avaa `http://127.0.0.1:8000`. Ilman pysyvää levyä säiliön SQLite-tiedosto on väliaikainen: tilanne voi palautua palvelun uudelleenkäynnistyksessä. Pysyvään tallennukseen tarvitaan pysyvä levy tai PostgreSQL-yhteys (`DATABASE_URL=postgresql+psycopg://...`).
+
+### Julkinen käyttöönotto Renderissä
+
+Projektin [render.yaml](render.yaml) määrittää yhden Docker-verkkopalvelun, `/api/health`-terveystarkistuksen ja pysyvän 1 Gt:n levyn SQLite-tietokannalle. **Starter-palvelu ja levy ovat maksullisia.** Pelkälle lyhytaikaiselle esittelylle voi valita maksuttoman verkkopalvelun ilman levyä, mutta silloin sessioiden muutokset katoavat palvelun sammuessa, käynnistyessä uudelleen tai päivittyessä. Renderin maksuton PostgreSQL-tietokanta vanhenee 30 päivässä, joten se ei ratkaise pitkäaikaista pysyvyyttä.
+
+1. Varmista, että GitHubin `main`-haaran Tarkistukset-työnkulku on vihreä.
+2. Kirjaudu Renderiin, yhdistä GitHub-tili ja valitse **New → Blueprint**.
+3. Valitse `william-skogberg/vuoroflow-kotova-demo` ja tarkista `render.yaml`-esityksen Starter-palvelun sekä levyn hinta ennen hyväksymistä. Tämä vaihe luo maksullisen infrastruktuurin.
+4. Käynnistä käyttöönotto. Render rakentaa Dockerfilen projektin juuresta. `DATABASE_URL` osoittaa liitetylle levylle; `PORT` tulee Renderiltä. Erillistä API-osoitetta, CORS-asetusta tai salaisuutta ei tarvita tähän kuvitteelliseen demoon.
+5. Tarkista Renderin antamasta HTTPS-osoitteesta `/api/health` ja käyttöliittymä. Tee poissaolo → sijaisen vahvistus → eskalointi, päivitä sivu ja tarkista tilan säilyminen. Testaa myös palvelun uudelleenkäynnistyksen jälkeen.
+
+Selaimen UUID erottaa demosessiot, mutta **ei ole tunnistautumista**. Älä syötä palveluun oikeita henkilötietoja. Sessioille ei ole automaattista vanhenemista; pitkäaikaisessa julkisessa käytössä tietokannan kasvua pitää seurata ja vanhat demosessiot siivota hallitusti.
 
 Automaattinen CI ajaa Python-testit, käyttöliittymän buildin ja Playwright-selainpolun. Todelliset käyttöliittymäkuvat ovat [työpöytänäkymä](screenshots/desktop-initial.png) ja [mobiilin poikkeustilanne](screenshots/mobile-exception.png).

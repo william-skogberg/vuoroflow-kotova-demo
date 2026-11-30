@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: vuoroflow-kotova-demo
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////var/data/vuoroflow.sqlite3
+    disk:
+      name: vuoroflow-data
+      mountPath: /var/data
+      sizeGB: 1
