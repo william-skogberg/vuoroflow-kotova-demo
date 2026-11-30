@@ -81,9 +81,9 @@ function VisitList({ demo, stage, selected, filter, onFilter, onSelect }: {
 function CandidateList({ site, candidates, pending, onChoose, onConfirm, onCancel, busy }: {
   site: string; candidates: Candidates; pending: Candidate | null; onChoose: (c: Candidate) => void; onConfirm: () => void; onCancel: () => void; busy: boolean
 }) {
-  if (pending) return <div className="confirmation" role="group" aria-label="Vahvista sijainen"><span className="section-label">VAHVISTA PÄÄTÖS</span><h3>{pending.employee.name} kohteeseen {site}?</h3><p>{pending.reason} Sijoitus tehdään vasta, kun vahvistat päätöksen.</p><div className="confirmation-actions"><button className="button button-primary" disabled={busy} onClick={onConfirm}>{busy ? 'Vahvistetaan…' : 'Vahvista sijainen'}</button><button className="button button-quiet" disabled={busy} onClick={onCancel}>Peruuta</button></div></div>
+  if (pending) return <div className="confirmation" role="group" aria-label="Vahvista sijainen"><span className="section-label">VAHVISTA PÄÄTÖS</span><h3>{pending.employee.name} kohteeseen {site}?</h3><p>{pending.reason} Sijoitus tehdään vasta, kun vahvistat päätöksen.</p><div className="confirmation-actions"><button id="confirm-candidate" className="button button-primary" disabled={busy} onClick={onConfirm}>{busy ? 'Vahvistetaan…' : 'Vahvista sijainen'}</button><button className="button button-quiet" disabled={busy} onClick={onCancel}>Peruuta</button></div></div>
   return <><div className="candidate-intro"><h3>Sopivat sijaiset</h3><p>Järjestys perustuu alueeseen ja nykyiseen työmäärään. Työnjohto vahvistaa valinnan.</p></div>
-    <div className="candidate-list">{candidates.eligible.map((c, index) => <div className={'candidate ' + (index === 0 ? 'recommended' : '')} key={c.employee.id}><span className="candidate-avatar" aria-hidden="true">{c.employee.name.split(' ').map(part => part[0]).join('')}</span><span className="candidate-info"><strong>{c.employee.name}{index === 0 && <span className="recommend-label">Suositeltu</span>}</strong><small>{c.reason}</small></span><button className="button button-outline" disabled={busy} onClick={() => onChoose(c)}>Valitse</button></div>)}</div>
+    <div className="candidate-list">{candidates.eligible.map((c, index) => <div className={'candidate ' + (index === 0 ? 'recommended' : '')} key={c.employee.id}><span className="candidate-avatar" aria-hidden="true">{c.employee.name.split(' ').map(part => part[0]).join('')}</span><span className="candidate-info"><strong>{c.employee.name}{index === 0 && <span className="recommend-label">Suositeltu</span>}</strong><small>{c.reason}</small></span><button id={'candidate-' + c.employee.id} className="button button-outline" disabled={busy} onClick={() => onChoose(c)}>Valitse</button></div>)}</div>
     <details className="unavailable"><summary>Miksi muut työntekijät eivät sovi?</summary>{candidates.unavailable.map(c => <div className="unavailable-row" key={c.employee.id}><strong>{c.employee.name}</strong><span>{c.reason}</span></div>)}</details>
   </>
 }
@@ -127,8 +127,8 @@ function App() {
   const [demo, setDemo] = React.useState<Demo | null>(null)
   const [selected, setSelected] = React.useState<string | null>(null)
   const [filter, setFilter] = React.useState<Filter>('kaikki')
-  const [candidates, setCandidates] = React.useState<Candidates | null>(null)
-  const [candidateError, setCandidateError] = React.useState('')
+  const [candidateResult, setCandidateResult] = React.useState<{ visitId: string; data: Candidates } | null>(null)
+  const [candidateFailure, setCandidateFailure] = React.useState<{ visitId: string; message: string } | null>(null)
   const [retryKey, setRetryKey] = React.useState(0)
   const [pending, setPending] = React.useState<Candidate | null>(null)
   const [error, setError] = React.useState('')
@@ -140,13 +140,18 @@ function App() {
   const activeId = stage === 1 ? 't1' : stage === 2 ? 't2' : null
   const visit = demo?.tasks.find(t => t.id === (selected ?? activeId))
   const open = Boolean(visit && !visit.assigned_to && !visit.escalated)
+  const candidates = candidateResult && candidateResult.visitId === visit?.id ? candidateResult.data : null
+  const candidateError = candidateFailure && candidateFailure.visitId === visit?.id ? candidateFailure.message : ''
   React.useEffect(() => {
-    if (!open || !visit) { setCandidates(null); setCandidateError(''); return }
+    if (pending) document.getElementById('confirm-candidate')?.focus()
+  }, [pending])
+  React.useEffect(() => {
+    if (!open || !visit) { setCandidateResult(null); setCandidateFailure(null); return }
     let active = true
-    setCandidates(null); setCandidateError('')
+    setCandidateResult(null); setCandidateFailure(null)
     api<Candidates>('/api/demo/tasks/' + visit.id + '/candidates')
-      .then(value => { if (active) setCandidates(value) })
-      .catch(e => { if (active) setCandidateError(e.message) })
+      .then(value => { if (active) setCandidateResult({ visitId: visit.id, data: value }) })
+      .catch(e => { if (active) setCandidateFailure({ visitId: visit.id, message: e.message }) })
     return () => { active = false }
   }, [visit?.id, open, demo, retryKey])
 
@@ -154,6 +159,7 @@ function App() {
     setBusy(true); setError(''); setNotice('')
     try {
       const next = await api<Demo>(path, 'POST', body)
+      setCandidateResult(null); setCandidateFailure(null)
       setDemo(next); setSelected(null); setPending(null); setFilter('kaikki')
       if (message) setNotice(message)
     } catch (e) { setError(e instanceof Error ? e.message : 'Pyyntö epäonnistui. Yritä uudelleen.') }
@@ -168,6 +174,11 @@ function App() {
     setSelected(id); setPending(null)
     if (window.innerWidth < 900) document.getElementById('work-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
+  function cancelCandidate() {
+    const id = pending?.employee.id
+    setPending(null)
+    if (id) requestAnimationFrame(() => document.getElementById('candidate-' + id)?.focus())
+  }
 
   return <div className="app-shell"><header className="site-header"><div className="header-inner"><a className="brand" href="/" aria-label="VuoroFlow etusivu"><span className="brand-symbol"><Icon name="calendar" size={21} /></span><span>Vuoro<span>Flow</span><small>TYÖNJOHDON DEMO</small></span></a><span className="demo-label">Kuvitteellinen demoympäristö</span><button className="reset-button" disabled={busy || !demo} onClick={() => change('/api/demo/reset', undefined, 'Tilanne palautettu alkutilaan.')}><Icon name="refresh" size={16} /> Palauta demo</button></div></header>
     <main className="page"><div className="page-heading"><div><span className="section-label">HELSINGIN ALUE · MAANANTAI 30.11.2026</span><h1>Päivän työtilanne<span className="title-period">.</span></h1><p>Hallitse poissaolon vaikutukset ja varmista, ettei yksikään käynti jää huomaamatta.</p></div><div className="live-tag"><span /> Päivän tilanne</div></div>
@@ -176,7 +187,7 @@ function App() {
       {!demo && !error && <div className="loading-state" role="status">Ladataan päivän tilannetta…</div>}
       {demo && <><ScenarioGuide stage={stage} demo={demo} busy={busy} onAbsence={() => change('/api/demo/absences', { employee_id: 'e1' }, 'Ainon poissaolo ilmoitettu. Kaksi käyntiä tarvitsee uuden ratkaisun.')} onFocus={focus} onReset={() => change('/api/demo/reset', undefined, 'Tilanne palautettu alkutilaan.')} />
         <Metrics demo={demo} />
-        <div className="dashboard-grid"><WorkPanel demo={demo} stage={stage} visit={visit} candidates={candidates} candidateError={candidateError} pending={pending} busy={busy} onChoose={setPending} onConfirm={() => pending && visit && change('/api/demo/tasks/' + visit.id + '/assign', { employee_id: pending.employee.id }, pending.employee.name + ' vahvistettu sijaiseksi.')} onCancel={() => setPending(null)} onRetry={() => setRetryKey(key => key + 1)} onEscalate={id => change('/api/demo/tasks/' + id + '/escalate', { note: 'Sopivaa sijaista ei löydy.' }, (demo.tasks.find(t => t.id === id)?.site ?? 'Käynti') + ' eskaloitu työnjohdolle. Käynti on edelleen miehittämättä.')} />
+        <div className="dashboard-grid"><WorkPanel demo={demo} stage={stage} visit={visit} candidates={candidates} candidateError={candidateError} pending={pending} busy={busy} onChoose={setPending} onConfirm={() => pending && visit && change('/api/demo/tasks/' + visit.id + '/assign', { employee_id: pending.employee.id }, pending.employee.name + ' vahvistettu sijaiseksi.')} onCancel={cancelCandidate} onRetry={() => setRetryKey(key => key + 1)} onEscalate={id => change('/api/demo/tasks/' + id + '/escalate', { note: 'Sopivaa sijaista ei löydy.' }, (demo.tasks.find(t => t.id === id)?.site ?? 'Käynti') + ' eskaloitu työnjohdolle. Käynti on edelleen miehittämättä.')} />
           <VisitList demo={demo} stage={stage} selected={selected ?? activeId} filter={filter} onFilter={chooseFilter} onSelect={chooseVisit} /></div>
         <ActivityLog demo={demo} /></>}
       <footer>VuoroFlow · Kuvitteellinen työnjohdon demo · Ei oikeita henkilötietoja</footer>
