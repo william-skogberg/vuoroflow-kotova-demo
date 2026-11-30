@@ -52,7 +52,7 @@ npm run build
 
 ## Toteutuksen tila
 
-Työnjohto voi merkitä Ainon poissaolon, nähdä perustellut sijaisvaihtoehdot, vahvistaa Mikan Kide-toimistoon ja eskaloida Puro-laboratorion. Eskaloitu käynti pysyy miehittämättömänä. Tapahtumaloki ja tilanne tallentuvat nykyiseen demosessioon. Palautus koskee vain kyseistä sessiota.
+Työnjohto voi ilmoittaa Ainon poissaolon, nähdä heti vapautuneet käynnit, vertailla perusteltuja sijaisvaihtoehtoja, vahvistaa Mikan Kide-toimistoon ja eskaloida Puro-laboratorion. Nelivaiheinen opastus seuraa palvelimelle tallennettua tilannetta myös sivun päivityksen jälkeen. Eskaloitu käynti pysyy miehittämättömänä, joten lopputuloksessa kattavuus on 86 %. Tapahtumaloki ja tilanne tallentuvat nykyiseen demosessioon. Palautus koskee vain kyseistä sessiota.
 
 ## Rajapinta ja säännöt
 
@@ -99,4 +99,4 @@ Projektin [render.yaml](render.yaml) määrittää yhden Docker-verkkopalvelun, 
 
 Selaimen UUID erottaa demosessiot, mutta **ei ole tunnistautumista**. Älä syötä palveluun oikeita henkilötietoja. Sessioille ei ole automaattista vanhenemista; pitkäaikaisessa julkisessa käytössä tietokannan kasvua pitää seurata ja vanhat demosessiot siivota hallitusti.
 
-Automaattinen CI ajaa Python-testit, käyttöliittymän buildin ja Playwright-selainpolun. Todelliset käyttöliittymäkuvat ovat [työpöytänäkymä](screenshots/desktop-initial.png) ja [mobiilin poikkeustilanne](screenshots/mobile-exception.png).
+Automaattinen CI ajaa Python-testit, käyttöliittymän buildin ja Playwright-selainpolun. Todelliset käyttöliittymäkuvat ovat [työpöytänäkymä](screenshots/redesign-desktop-initial.png), [mobiilin sijaisvalinta](screenshots/redesign-mobile-replacement.png) ja [mobiilin lopputulos](screenshots/redesign-mobile-result.png).
