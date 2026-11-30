@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from .database import Base, SessionLocal, engine
 from . import models  # noqa: F401
-from .services import assign_task, candidate_list, escalate_task, get_state, mark_absent, mutate
+from .services import assign_standby, assign_task, candidate_list, check_standby, escalate_task, get_state, mark_absent, mutate
 
 Base.metadata.create_all(bind=engine)
 app = FastAPI(title="VuoroFlow")
@@ -72,6 +72,16 @@ def assignment(task_id: str, body: EmployeeInput, session_id: str = Depends(demo
 @app.post("/api/demo/tasks/{task_id}/escalate")
 def escalation(task_id: str, body: EscalationInput, session_id: str = Depends(demo_session), db: Session = Depends(db_session)):
     return mutate(db, session_id, lambda state: escalate_task(state, task_id, body.note))
+
+
+@app.post("/api/demo/tasks/{task_id}/standby/check")
+def standby_check(task_id: str, session_id: str = Depends(demo_session), db: Session = Depends(db_session)):
+    return mutate(db, session_id, lambda state: check_standby(state, task_id))
+
+
+@app.post("/api/demo/tasks/{task_id}/standby/assign")
+def standby_assignment(task_id: str, body: EmployeeInput, session_id: str = Depends(demo_session), db: Session = Depends(db_session)):
+    return mutate(db, session_id, lambda state: assign_standby(state, task_id, body.employee_id))
 
 
 @app.post("/api/demo/reset")
