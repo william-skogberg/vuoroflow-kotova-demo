@@ -4,6 +4,8 @@ VuoroFlow on kuvitteellinen työnjohdon demo siivouskäyntien poikkeustilanteide
 
 **Kokeile demoa:** [vuoroflow-kotova-demo.onrender.com](https://vuoroflow-kotova-demo.onrender.com)
 
+Tämän haaran varahenkilöpolku julkaistaan vasta katselmoinnin jälkeen; julkinen demo voi vielä näyttää aiemman version.
+
 ## Kokeile työnjohdon tilannetta
 
 1. Ilmoita Aino Laineen poissaolo. Kide-toimiston ja Puro-laboratorion käynnit jäävät ilman tekijää.
@@ -115,4 +117,4 @@ Jos otat maksullisen pysyvän vaihtoehdon käyttöön:
 
 Selaimen UUID erottaa demosessiot, mutta **ei ole tunnistautumista**. Älä syötä palveluun oikeita henkilötietoja. Sessioille ei ole automaattista vanhenemista; pitkäaikaisessa julkisessa käytössä tietokannan kasvua pitää seurata ja vanhat demosessiot siivota hallitusti.
 
-Automaattinen CI ajaa Python-testit, käyttöliittymän buildin ja Playwright-selainpolun. Todelliset käyttöliittymäkuvat ovat [työpöytänäkymä](screenshots/redesign-desktop-initial.png), [mobiilin sijaisvalinta](screenshots/redesign-mobile-replacement.png) ja [mobiilin lopputulos](screenshots/redesign-mobile-result.png).
+Automaattinen CI ajaa Python-testit, käyttöliittymän buildin ja Playwright-selainpolun. Uuden polun todelliset käyttöliittymäkuvat ovat [86 %:n eskaloitu tilanne](screenshots/standby-desktop-escalated.png), [100 %:n lopputulos työpöydällä](screenshots/standby-desktop-resolved.png) ja [100 %:n lopputulos mobiilissa](screenshots/standby-mobile-resolved.png).

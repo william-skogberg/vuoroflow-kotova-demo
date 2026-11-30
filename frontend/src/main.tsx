@@ -146,6 +146,7 @@ function App() {
   const [pending, setPending] = React.useState<Candidate | null>(null)
   const [error, setError] = React.useState('')
   const [notice, setNotice] = React.useState('')
+  const [noticeWarning, setNoticeWarning] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
 
   React.useEffect(() => { api<Demo>('/api/demo').then(setDemo).catch(e => setError(e.message)) }, [])
@@ -177,6 +178,7 @@ function App() {
       const next = await api<Demo>(path, 'POST', body)
       setCandidateResult(null); setCandidateFailure(null)
       setDemo(next); setSelected(null); setPending(null); setFilter('kaikki')
+      setNoticeWarning(path.endsWith('/escalate') || (path.endsWith('/standby/check') && next.standby.status === 'unavailable'))
       if (path.endsWith('/standby/check') && next.standby.status === 'unavailable') setNotice('Varahenkilö ei ole käytettävissä. Käynti pysyy eskaloituna.')
       else if (message) setNotice(message)
     } catch (e) { setError(e instanceof Error ? e.message : 'Pyyntö epäonnistui. Yritä uudelleen.') }
@@ -200,7 +202,7 @@ function App() {
   return <div className="app-shell"><header className="site-header"><div className="header-inner"><a className="brand" href="/" aria-label="VuoroFlow etusivu"><span className="brand-symbol"><Icon name="calendar" size={21} /></span><span>Vuoro<span>Flow</span><small>TYÖNJOHDON DEMO</small></span></a><span className="demo-label">Kuvitteellinen demoympäristö</span><button className="reset-button" disabled={busy || !demo} onClick={() => change('/api/demo/reset', undefined, 'Tilanne palautettu alkutilaan.')}><Icon name="refresh" size={16} /> Palauta demo</button></div></header>
     <main className="page"><div className="page-heading"><div><span className="section-label">HELSINGIN ALUE · MAANANTAI 30.11.2026</span><h1>Päivän työtilanne<span className="title-period">.</span></h1><p>Hallitse poissaolon vaikutukset ja varmista, ettei yksikään käynti jää huomaamatta.</p></div><div className="live-tag"><span /> Päivän tilanne</div></div>
       {error && <div className="global-error" role="alert"><Icon name="alert" size={19} /><span>{error}</span><button className="text-button" onClick={() => location.reload()}>Lataa tilanne uudelleen</button></div>}
-      {notice && <div className="global-notice" role="status"><Icon name="check" size={19} />{notice}</div>}
+      {notice && <div className={'global-notice' + (noticeWarning ? ' warning' : '')} role="status"><Icon name={noticeWarning ? 'alert' : 'check'} size={19} />{notice}</div>}
       {!demo && !error && <div className="loading-state" role="status">Ladataan päivän tilannetta…</div>}
       {demo && <><ScenarioGuide stage={stage} demo={demo} busy={busy} onAbsence={() => change('/api/demo/absences', { employee_id: 'e1' }, 'Ainon poissaolo ilmoitettu. Kaksi käyntiä tarvitsee uuden ratkaisun.')} onFocus={focus} onReset={() => change('/api/demo/reset', undefined, 'Tilanne palautettu alkutilaan.')} />
         <Metrics demo={demo} />
