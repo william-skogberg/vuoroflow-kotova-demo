@@ -9,6 +9,7 @@ EMPLOYEES = [
     ("e4", "Ella Nieminen", "07:00", "15:00", ["perus"]),
     ("e5", "Oskari Lehto", "07:00", "15:00", ["perus"]),
     ("e6", "Nora Salmi", "09:00", "17:00", ["perus"]),
+    ("e7", "Sara Lehto", "12:00", "17:00", ["erikois"]),
 ]
 
 TASKS = [
@@ -25,7 +26,9 @@ TASKS = [
 def initial_state():
     return deepcopy({
         "date": DEMO_DATE,
-        "employees": [dict(id=i, name=n, shift_start=s, shift_end=e, skills=k, absent=False) for i, n, s, e, k in EMPLOYEES],
+        "employees": [dict(id=i, name=n, shift_start=s, shift_end=e, skills=k, absent=False, standby=i == "e7") for i, n, s, e, k in EMPLOYEES],
         "tasks": [dict(id=i, site=n, zone=z, start=s, end=e, required_skill=k, priority=p, assigned_to=a, escalated=False, description=d) for i, n, z, s, e, k, p, a, d in TASKS],
         "events": [dict(id="event-initial", time="06:40", kind="info", title="Päivän suunnitelma julkaistu", detail="7 siivouskäyntiä ja 6 työntekijää.")],
+        "standby": {"employee_id": "e7", "status": "unchecked"},
+        "_standby_available": True,
     })
