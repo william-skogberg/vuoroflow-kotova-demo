@@ -5,12 +5,14 @@ import { Icon } from './Icon'
 import './style.css'
 
 type Filter = 'kaikki' | 'avoin' | 'eskaloitu'
-const stepNames = ['Poissaolo', 'Sijaisen valinta', 'Poikkeaman käsittely', 'Lopputulos']
+const stepNames = ['Poissaolo', 'Sijaisen valinta', 'Poikkeaman käsittely', 'Varahenkilön tarkistus', 'Lopputulos']
 
 function stageOf(demo: Demo) {
   if (!demo.employees.find(e => e.id === 'e1')?.absent) return 0
   if (!demo.tasks.find(t => t.id === 't1')?.assigned_to) return 1
-  if (!demo.tasks.find(t => t.id === 't2')?.escalated) return 2
+  const puro = demo.tasks.find(t => t.id === 't2')
+  if (puro?.assigned_to) return 4
+  if (!puro?.escalated) return 2
   return 3
 }
 
@@ -27,21 +29,24 @@ function ScenarioGuide({ stage, demo, busy, onAbsence, onFocus, onReset }: {
     'Ainon poissaolo muuttaa päivän suunnitelman.',
     'Kide-toimisto tarvitsee sijaisen.',
     'Puro-laboratorio jää ilman pätevää tekijää.',
-    'Poikkeama on käsitelty, mutta yksi käynti on yhä miehittämättä.',
+    'Yksi käynti odottaa vielä työnjohdon ratkaisua.',
+    'Kaikki päivän käynnit on miehitetty.',
   ][stage]
   const description = [
     'Ilmoita poissaolo. Näet heti, mitkä kaksi käyntiä vapautuvat ja miten kattavuus muuttuu.',
     'Kaksi käyntiä vapautui. Vertaa sopivia työntekijöitä ja vahvista sijainen Kide-toimistoon.',
     'Erikoissiivous vaatii perehdytyksen. Siirrä ratkaisematon käynti työnjohdon käsittelyyn.',
-    (demo.employees.find(e => e.id === demo.tasks.find(t => t.id === 't1')?.assigned_to)?.name ?? 'Sijainen') + ' vahvistettiin Kide-toimistoon. Puro-laboratorio odottaa edelleen tekijää.',
+    'Puro-laboratorio on eskaloitu ja yhä miehittämättä. Tarkista varahenkilön saatavuus ennen sijoituspäätöstä. Tarkistus on demosimulaatio.',
+    (demo.employees.find(e => e.id === demo.tasks.find(t => t.id === 't1')?.assigned_to)?.name ?? 'Sijainen') + ' hoitaa Kide-toimiston ja ' + (demo.employees.find(e => e.id === demo.tasks.find(t => t.id === 't2')?.assigned_to)?.name ?? 'Varahenkilö') + ' Puro-laboratorion. Avoimia tai eskaloituja käyntejä ei ole.',
   ][stage]
   return <section className="scenario" aria-labelledby="scenario-title">
-    <div className="scenario-top"><span className="scenario-kicker"><Icon name="spark" size={17} /> OHJATTU TILANNE</span><span className="scenario-count">Vaihe {stage + 1} / 4</span></div>
+    <div className="scenario-top"><span className="scenario-kicker"><Icon name="spark" size={17} /> OHJATTU TILANNE</span><span className="scenario-count">Vaihe {stage + 1} / 5</span></div>
     <div className="scenario-grid"><div className="scenario-copy"><h2 id="scenario-title">{title}</h2><p>{description}</p>
       {stage === 0 && <button className="button button-primary scenario-action" disabled={busy} onClick={onAbsence}><Icon name="person" size={18} />{busy ? 'Tallennetaan…' : 'Ilmoita Ainon poissaolo'}<Icon name="arrow" size={18} /></button>}
       {stage === 1 && <button className="button button-primary scenario-action" onClick={() => onFocus('t1')}>Näytä Kide-toimiston sijaiset <Icon name="arrow" size={18} /></button>}
       {stage === 2 && <button className="button button-primary scenario-action" onClick={() => onFocus('t2')}>Näytä Puro-laboratorion tilanne <Icon name="arrow" size={18} /></button>}
-      {stage === 3 && <div className="scenario-result"><strong>1 sijainen vahvistettu</strong><span>1 käynti edelleen ilman tekijää</span><b>{demo.stats.coverage} % kattavuus</b><button className="text-button" disabled={busy} onClick={onReset}><Icon name="refresh" size={16} /> Aloita tilanne alusta</button></div>}
+      {stage === 3 && <><div className="scenario-result"><strong>1 sijainen vahvistettu</strong><span>1 käynti edelleen ilman tekijää</span><b>{demo.stats.coverage} % kattavuus</b></div><button className="button button-primary scenario-action" onClick={() => onFocus('t2')}>Ratkaise Puro-laboratorion käynti <Icon name="arrow" size={18} /></button></>}
+      {stage === 4 && <div className="scenario-result"><strong>2 sijaispäätöstä vahvistettu</strong><strong>{demo.stats.assigned} / {demo.stats.total} käyntiä miehitetty</strong><b>{demo.stats.coverage} % kattavuus</b><button className="text-button" disabled={busy} onClick={onReset}><Icon name="refresh" size={16} /> Aloita tilanne alusta</button></div>}
     </div><ol className="progress" aria-label="Tilanteen eteneminen">{stepNames.map((name, index) => <li className={index < stage ? 'done' : index === stage ? 'current' : ''} key={name} aria-current={index === stage ? 'step' : undefined}><span className="progress-number">{index < stage ? <Icon name="check" size={15} /> : index + 1}</span><span>{name}</span></li>)}</ol></div>
   </section>
 }
@@ -88,16 +93,17 @@ function CandidateList({ site, candidates, pending, onChoose, onConfirm, onCance
   </>
 }
 
-function WorkPanel({ demo, stage, visit, candidates, candidateError, pending, busy, onChoose, onConfirm, onCancel, onRetry, onEscalate }: {
+function WorkPanel({ demo, stage, visit, candidates, candidateError, pending, busy, onChoose, onConfirm, onCancel, onRetry, onEscalate, onCheckStandby, onAssignStandby }: {
   demo: Demo; stage: number; visit: Visit | undefined; candidates: Candidates | null; candidateError: string; pending: Candidate | null; busy: boolean
-  onChoose: (c: Candidate) => void; onConfirm: () => void; onCancel: () => void; onRetry: () => void; onEscalate: (id: string) => void
+  onChoose: (c: Candidate) => void; onConfirm: () => void; onCancel: () => void; onRetry: () => void; onEscalate: (id: string) => void; onCheckStandby: () => void; onAssignStandby: () => void
 }) {
   const name = (id: string | null) => demo.employees.find(e => e.id === id)?.name ?? 'Ei nimetty'
+  const sara = demo.employees.find(e => e.id === demo.standby.employee_id)
   return <section className="panel work-panel" id="work-panel" aria-labelledby="work-heading">
-    <div className="panel-heading"><div><span className="section-label">{!visit && stage === 3 ? 'PÄIVÄN LOPPUTILANNE' : visit && (visit.assigned_to || visit.escalated) ? 'KÄYNNIN TILANNE' : 'SEURAAVA PÄÄTÖS'}</span><h2 id="work-heading">{visit ? visit.site : stage === 0 ? 'Valmistaudu poikkeamaan' : 'Tilanteen yhteenveto'}</h2></div>{visit && <Status visit={visit} />}</div>
+    <div className="panel-heading"><div><span className="section-label">{!visit && stage === 4 ? 'PÄIVÄN LOPPUTILANNE' : visit && (visit.assigned_to || visit.escalated) ? 'KÄYNNIN TILANNE' : 'SEURAAVA PÄÄTÖS'}</span><h2 id="work-heading">{visit ? visit.site : stage === 0 ? 'Valmistaudu poikkeamaan' : 'Tilanteen yhteenveto'}</h2></div>{visit && <Status visit={visit} />}</div>
     <div className="work-body">
       {!visit && stage === 0 && <div className="work-empty"><div className="work-icon"><Icon name="calendar" size={26} /></div><h3>Kaikki seitsemän käyntiä on miehitetty.</h3><p>Aino Laine on varattu Kide-toimistoon ja Puro-laboratorioon. Ilmoita hänen poissaolonsa yllä, niin näet vaikutukset heti.</p><div className="impact-preview"><span>Kide-toimisto <b>08:00–10:00</b></span><span>Puro-laboratorio <b>13:00–14:30</b></span></div></div>}
-      {!visit && stage === 3 && <div className="outcome"><div className="outcome-icon"><Icon name="check" size={27} /></div><h3>Työnjohdon tilannekuva on ajan tasalla.</h3><p>{name(demo.tasks.find(t => t.id === 't1')?.assigned_to ?? null)} hoitaa Kide-toimiston. Puro-laboratorion erikoissiivous odottaa edelleen työnjohdon ratkaisua.</p><div className="outcome-list"><span><Icon name="check" size={18} /> Kide-toimisto · {name(demo.tasks.find(t => t.id === 't1')?.assigned_to ?? null)}</span><span className="unresolved"><Icon name="alert" size={18} /> Puro-laboratorio · ei tekijää</span></div></div>}
+      {!visit && stage === 4 && <div className="outcome"><div className="outcome-icon"><Icon name="check" size={27} /></div><h3>Kaikki käynnit on miehitetty.</h3><p>Työnjohto vahvisti sijaisen Kide-toimistoon ja tarkisti varahenkilön saatavuuden ennen Puro-laboratorion erikoissiivouksen sijoitusta.</p><div className="outcome-list"><span><Icon name="check" size={18} /> Kide-toimisto · {name(demo.tasks.find(t => t.id === 't1')?.assigned_to ?? null)}</span><span><Icon name="check" size={18} /> Puro-laboratorio · {name(demo.tasks.find(t => t.id === 't2')?.assigned_to ?? null)}</span></div></div>}
       {visit && <><div className="visit-detail-top"><span className="detail-overline">KÄYNNIN TIEDOT</span><h3>{visit.site}</h3><p>{visit.description}</p></div><div className="detail-facts">
         <span><Icon name="clock" size={17} /><span><small>Ajankohta</small><strong>{visit.start}–{visit.end}</strong></span></span>
         <span><Icon name="pin" size={17} /><span><small>Alue</small><strong>{visit.zone}</strong></span></span>
@@ -112,7 +118,14 @@ function WorkPanel({ demo, stage, visit, candidates, candidateError, pending, bu
           {candidates && candidates.eligible.length === 0 && <><div className="no-candidates"><strong>Sopivaa sijaista ei löydy</strong><p>Kukaan käytettävissä oleva työntekijä ei täytä tämän käynnin osaamis- ja aikatauluvaatimuksia.</p></div><details className="unavailable"><summary>Katso työntekijäkohtaiset syyt</summary>{candidates.unavailable.map(c => <div className="unavailable-row" key={c.employee.id}><strong>{c.employee.name}</strong><span>{c.reason}</span></div>)}</details></>}
           {candidates?.eligible.length === 0 && <button className="button button-warning escalate-button" disabled={busy} onClick={() => onEscalate(visit.id)}><Icon name="alert" size={18} />{busy ? 'Eskaloidaan…' : 'Eskaloi työnjohdolle'}</button>}
         </div>}
-        {visit.escalated && <div className="issue-note unresolved"><Icon name="alert" size={20} /><div><strong>Eskaloitu · edelleen ilman tekijää</strong><p>Työnjohdon on sovittava käynnille erillinen ratkaisu. Eskalointi ei nosta kattavuutta.</p></div></div>}
+        {visit.escalated && <><div className="issue-note unresolved"><Icon name="alert" size={20} /><div><strong>Eskaloitu · edelleen ilman tekijää</strong><p>Työnjohdon on sovittava käynnille erillinen ratkaisu. Eskalointi ei nosta kattavuutta.</p></div></div>
+          {visit.id === 't2' && <div className="standby-area"><span className="section-label">SEURAAVA TOIMI</span><h3>Tarkista pätevä varahenkilö</h3><p>Varahenkilö ei ole mukana tavallisessa sijaislistassa. Saatavuus tarkistetaan erikseen ennen kuin työnjohto voi vahvistaa sijoituksen.</p>
+            {demo.standby.status === 'unchecked' && <button className="button button-primary standby-action" disabled={busy} onClick={onCheckStandby}><Icon name="person" size={18} />{busy ? 'Tarkistetaan…' : 'Tarkista varahenkilö'}</button>}
+            {demo.standby.status === 'available' && sara && <div className="standby-card"><div className="standby-card-top"><span className="candidate-avatar" aria-hidden="true">SL</span><div><span className="section-label">SAATAVUUS TARKISTETTU</span><strong>{sara.name}</strong></div><span className="standby-badge"><Icon name="check" size={15} /> Käytettävissä</span></div><p>Erikoissiivouksen osaaminen on varmistettu. Työvuoro {sara.shift_start}–{sara.shift_end} kattaa käynnin {visit.start}–{visit.end}. Lopullinen sijoitus tehdään vasta vahvistuksellasi.</p><button id="confirm-standby" className="button button-primary standby-action" disabled={busy} onClick={onAssignStandby}>{busy ? 'Vahvistetaan…' : 'Vahvista Saran sijoitus'}</button></div>}
+            {demo.standby.status === 'unavailable' && <div className="standby-unavailable" role="status"><strong>Varahenkilö ei ole käytettävissä.</strong><p>Puro-laboratorio pysyy eskaloituna ja miehittämättä. Työnjohdon on järjestettävä muu ratkaisu.</p></div>}
+            <p className="simulation-note">Demosimulaatio: tarkistus ei lähetä viestiä eikä käytä ulkoista palvelua.</p>
+          </div>}
+        </>}
         {visit.assigned_to && <div className="assigned-note"><Icon name="check" size={20} /><span>Käynti on miehitetty: {name(visit.assigned_to)}.</span></div>}
       </>}
     </div>
@@ -137,7 +150,7 @@ function App() {
 
   React.useEffect(() => { api<Demo>('/api/demo').then(setDemo).catch(e => setError(e.message)) }, [])
   const stage = demo ? stageOf(demo) : 0
-  const activeId = stage === 1 ? 't1' : stage === 2 ? 't2' : null
+  const activeId = stage === 1 ? 't1' : stage === 2 || stage === 3 ? 't2' : null
   const visit = demo?.tasks.find(t => t.id === (selected ?? activeId))
   const open = Boolean(visit && !visit.assigned_to && !visit.escalated)
   const candidates = candidateResult && candidateResult.visitId === visit?.id ? candidateResult.data : null
@@ -145,6 +158,9 @@ function App() {
   React.useEffect(() => {
     if (pending) document.getElementById('confirm-candidate')?.focus()
   }, [pending])
+  React.useEffect(() => {
+    if (stage === 3 && demo?.standby.status === 'available') document.getElementById('confirm-standby')?.focus()
+  }, [stage, demo?.standby.status])
   React.useEffect(() => {
     if (!open || !visit) { setCandidateResult(null); setCandidateFailure(null); return }
     let active = true
@@ -161,7 +177,8 @@ function App() {
       const next = await api<Demo>(path, 'POST', body)
       setCandidateResult(null); setCandidateFailure(null)
       setDemo(next); setSelected(null); setPending(null); setFilter('kaikki')
-      if (message) setNotice(message)
+      if (path.endsWith('/standby/check') && next.standby.status === 'unavailable') setNotice('Varahenkilö ei ole käytettävissä. Käynti pysyy eskaloituna.')
+      else if (message) setNotice(message)
     } catch (e) { setError(e instanceof Error ? e.message : 'Pyyntö epäonnistui. Yritä uudelleen.') }
     finally { setBusy(false) }
   }
@@ -187,7 +204,7 @@ function App() {
       {!demo && !error && <div className="loading-state" role="status">Ladataan päivän tilannetta…</div>}
       {demo && <><ScenarioGuide stage={stage} demo={demo} busy={busy} onAbsence={() => change('/api/demo/absences', { employee_id: 'e1' }, 'Ainon poissaolo ilmoitettu. Kaksi käyntiä tarvitsee uuden ratkaisun.')} onFocus={focus} onReset={() => change('/api/demo/reset', undefined, 'Tilanne palautettu alkutilaan.')} />
         <Metrics demo={demo} />
-        <div className="dashboard-grid"><WorkPanel demo={demo} stage={stage} visit={visit} candidates={candidates} candidateError={candidateError} pending={pending} busy={busy} onChoose={setPending} onConfirm={() => pending && visit && change('/api/demo/tasks/' + visit.id + '/assign', { employee_id: pending.employee.id }, pending.employee.name + ' vahvistettu sijaiseksi.')} onCancel={cancelCandidate} onRetry={() => setRetryKey(key => key + 1)} onEscalate={id => change('/api/demo/tasks/' + id + '/escalate', { note: 'Sopivaa sijaista ei löydy.' }, (demo.tasks.find(t => t.id === id)?.site ?? 'Käynti') + ' eskaloitu työnjohdolle. Käynti on edelleen miehittämättä.')} />
+        <div className="dashboard-grid"><WorkPanel demo={demo} stage={stage} visit={visit} candidates={candidates} candidateError={candidateError} pending={pending} busy={busy} onChoose={setPending} onConfirm={() => pending && visit && change('/api/demo/tasks/' + visit.id + '/assign', { employee_id: pending.employee.id }, pending.employee.name + ' vahvistettu sijaiseksi.')} onCancel={cancelCandidate} onRetry={() => setRetryKey(key => key + 1)} onEscalate={id => change('/api/demo/tasks/' + id + '/escalate', { note: 'Sopivaa sijaista ei löydy.' }, (demo.tasks.find(t => t.id === id)?.site ?? 'Käynti') + ' eskaloitu työnjohdolle. Käynti on edelleen miehittämättä.')} onCheckStandby={() => change('/api/demo/tasks/t2/standby/check', undefined, 'Varahenkilön saatavuus tarkistettu demosimulaatiossa. Vahvista sijoitus erikseen.')} onAssignStandby={() => change('/api/demo/tasks/t2/standby/assign', { employee_id: demo.standby.employee_id }, 'Sara Lehto vahvistettu Puro-laboratorioon. Kaikki käynnit on miehitetty.')} />
           <VisitList demo={demo} stage={stage} selected={selected ?? activeId} filter={filter} onFilter={chooseFilter} onSelect={chooseVisit} /></div>
         <ActivityLog demo={demo} /></>}
       <footer>VuoroFlow · Kuvitteellinen työnjohdon demo · Ei oikeita henkilötietoja</footer>

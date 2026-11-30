@@ -1,7 +1,7 @@
-export type Employee = { id: string; name: string; absent: boolean }
+export type Employee = { id: string; name: string; absent: boolean; shift_start: string; shift_end: string; skills: string[] }
 export type Visit = { id: string; site: string; zone: string; start: string; end: string; required_skill: string; assigned_to: string | null; escalated: boolean; description: string; priority: string }
 export type Activity = { id: string; time: string; title: string; detail: string; kind: string }
-export type Demo = { date: string; employees: Employee[]; tasks: Visit[]; events: Activity[]; stats: { total: number; assigned: number; open: number; escalated: number; coverage: number } }
+export type Demo = { date: string; employees: Employee[]; tasks: Visit[]; events: Activity[]; standby: { employee_id: string; status: 'unchecked' | 'available' | 'unavailable' }; stats: { total: number; assigned: number; open: number; escalated: number; coverage: number } }
 export type Candidate = { employee: Employee; reason: string; score: number | null }
 export type Candidates = { eligible: Candidate[]; unavailable: Candidate[] }
 
