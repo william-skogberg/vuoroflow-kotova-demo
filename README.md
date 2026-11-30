@@ -2,6 +2,15 @@
 
 VuoroFlow on kuvitteellinen työnjohdon demo siivouskäyntien poikkeustilanteiden käsittelyyn. Demo on lukittu päivään 30.11.2026. Kaikki työntekijät ja kohteet ovat keksittyjä.
 
+**Kokeile demoa:** [vuoroflow-kotova-demo.onrender.com](https://vuoroflow-kotova-demo.onrender.com)
+
+## Kokeile työnjohdon tilannetta
+
+1. Ilmoita Aino Laineen poissaolo. Kide-toimiston ja Puro-laboratorion käynnit jäävät ilman tekijää.
+2. Vertaa Kide-toimiston sijaisvaihtoehtoja ja vahvista Mika Korpi. Järjestys perustuu osaamiseen, aikatauluun ja alueeseen; työnjohto tekee päätöksen.
+3. Tarkista Puro-laboratorio. Erikoisosaavaa sijaista ei ole saatavilla, joten eskaloi käynti työnjohdolle.
+4. Lopputuloksessa kattavuus on 86 %: Kide on miehitetty, mutta Puro odottaa yhä työnjohdon ratkaisua. **Palauta demo** aloittaa saman polun uudelleen.
+
 ## Arkkitehtuuri
 
 React-käyttöliittymä hakee tiedot FastAPI-palvelusta. Selain lähettää satunnaisen demosession tunnisteen `X-Demo-Session`-otsakkeessa. Palvelin tallentaa jokaisen session tilanteen SQLAlchemylla SQLite-tietokantaan. Tunniste erottaa demokävijöiden tilanteet, mutta ei ole käyttäjätunnistus. Kehityksessä Vite ohjaa `/api`-pyynnöt FastAPIlle.
@@ -87,11 +96,15 @@ docker run --rm -p 8000:8000 vuoroflow
 
 Avaa `http://127.0.0.1:8000`. Ilman pysyvää levyä säiliön SQLite-tiedosto on väliaikainen: tilanne voi palautua palvelun uudelleenkäynnistyksessä. Pysyvään tallennukseen tarvitaan pysyvä levy tai PostgreSQL-yhteys (`DATABASE_URL=postgresql+psycopg://...`).
 
-### Julkinen käyttöönotto Renderissä
+### Julkinen demo ja Renderin tallennus
 
-Projektin [render.yaml](render.yaml) määrittää yhden Docker-verkkopalvelun, `/api/health`-terveystarkistuksen ja pysyvän 1 Gt:n levyn SQLite-tietokannalle. **Starter-palvelu ja levy ovat maksullisia.** Pelkälle lyhytaikaiselle esittelylle voi valita maksuttoman verkkopalvelun ilman levyä, mutta silloin sessioiden muutokset katoavat palvelun sammuessa, käynnistyessä uudelleen tai päivittyessä. Renderin maksuton PostgreSQL-tietokanta vanhenee 30 päivässä, joten se ei ratkaise pitkäaikaista pysyvyyttä.
+Julkinen demo toimii Render Free -palvelussa. Sen SQLite-tiedosto on säiliön väliaikaisessa tallennustilassa: selainpäivitys säilyttää tilanteen saman palvelininstanssin aikana, mutta [palvelun lepotila, uudelleenkäynnistys tai uusi julkaisu hävittää paikalliset muutokset](https://render.com/docs/free). Maksuton palvelu siirtyy lepotilaan 15 minuutin käyttämättömyyden jälkeen, joten ensimmäinen avaus voi kestää tavallista kauemmin. Demo luo kadonneen tilanteen tilalle automaattisesti uuden alkutilan. Älä käytä tätä tallennusta pysyvyyttä vaativaan tuotantokäyttöön.
 
-1. Varmista, että GitHubin `main`-haaran Tarkistukset-työnkulku on vihreä.
+Projektin [render.yaml](render.yaml) kuvaa erillisen **maksullisen** Starter-palvelun ja pysyvän 1 Gt:n levyn vaihtoehdon; se ei kuvaa julkisen Free-demon nykyistä tallennusta. [Pysyvä levy edellyttää maksullista palvelua](https://render.com/docs/disks). PostgreSQL on toinen mahdollinen pysyvä tallennusvaihtoehto.
+
+Jos otat maksullisen pysyvän vaihtoehdon käyttöön:
+
+1. Varmista, että julkaistavan GitHub-haaran Tarkistukset-työnkulku on vihreä.
 2. Kirjaudu Renderiin, yhdistä GitHub-tili ja valitse **New → Blueprint**.
 3. Valitse `william-skogberg/vuoroflow-kotova-demo` ja tarkista `render.yaml`-esityksen Starter-palvelun sekä levyn hinta ennen hyväksymistä. Tämä vaihe luo maksullisen infrastruktuurin.
 4. Käynnistä käyttöönotto. Render rakentaa Dockerfilen projektin juuresta. `DATABASE_URL` osoittaa liitetylle levylle; `PORT` tulee Renderiltä. Erillistä API-osoitetta, CORS-asetusta tai salaisuutta ei tarvita tähän kuvitteelliseen demoon.

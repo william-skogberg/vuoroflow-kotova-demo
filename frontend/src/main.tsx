@@ -49,8 +49,8 @@ function ScenarioGuide({ stage, demo, busy, onAbsence, onFocus, onReset }: {
 function Metrics({ demo }: { demo: Demo }) {
   return <section className="metrics" aria-label="Päivän tilanne">
     <div className="metric metric-main"><span>Käyntien kattavuus</span><strong>{demo.stats.coverage} %</strong><small>{demo.stats.assigned} / {demo.stats.total} käyntiä miehitetty</small><div className="meter" aria-hidden="true"><span style={{ width: demo.stats.coverage + '%' }} /></div></div>
-    <div className="metric"><span>Avoimet käynnit</span><strong>{demo.stats.open}</strong><small>{demo.stats.open ? 'Tarvitsee tekijän nyt' : 'Ei odottavia sijoituksia'}</small></div>
-    <div className="metric"><span>Eskaloinnit</span><strong>{demo.stats.escalated}</strong><small>{demo.stats.escalated ? 'Vaatii työnjohdon päätöksen' : 'Ei ratkaisemattomia poikkeamia'}</small></div>
+    <div className="metric"><span>Sijaista odottavat käynnit</span><strong>{demo.stats.open}</strong><small>{demo.stats.open ? 'Sijainen tai muu ratkaisu puuttuu' : demo.stats.escalated ? 'Eskaloinnit lasketaan erikseen' : 'Ei odottavia sijoituksia'}</small></div>
+    <div className="metric"><span>Työnjohdon päätöstä odottavat</span><strong>{demo.stats.escalated}</strong><small>{demo.stats.escalated ? 'Eskaloitu, edelleen ilman tekijää' : 'Ei ratkaisemattomia käyntejä'}</small></div>
     <div className="metric"><span>Päivän käynnit</span><strong>{demo.stats.total}</strong><small>Helsingin alueella</small></div>
   </section>
 }
@@ -66,7 +66,7 @@ function VisitList({ demo, stage, selected, filter, onFilter, onSelect }: {
     <div className="panel-heading"><div><span className="section-label">PÄIVÄN TYÖT</span><h2 id="visits-heading">Siivouskäynnit <span className="heading-count">{demo.stats.total}</span></h2></div><span className="panel-caption">Ma 30.11.2026</span></div>
     <div className="filter-bar" role="group" aria-label="Suodata käyntejä">
       <button aria-pressed={filter === 'kaikki'} className={filter === 'kaikki' ? 'active' : ''} onClick={() => onFilter('kaikki')}>Kaikki <span>{demo.stats.total}</span></button>
-      <button aria-pressed={filter === 'avoin'} className={filter === 'avoin' ? 'active' : ''} onClick={() => onFilter('avoin')}>Avoimet <span>{demo.stats.open}</span></button>
+      <button aria-pressed={filter === 'avoin'} className={filter === 'avoin' ? 'active' : ''} onClick={() => onFilter('avoin')}>Sijaista vailla <span>{demo.stats.open}</span></button>
       <button aria-pressed={filter === 'eskaloitu'} className={filter === 'eskaloitu' ? 'active' : ''} onClick={() => onFilter('eskaloitu')}>Eskaloidut <span>{demo.stats.escalated}</span></button>
     </div>
     <ul className="visit-list">{sorted.map(v => <li key={v.id}><button className={'visit-row ' + (selected === v.id ? 'selected ' : '') + (stage > 0 && (v.id === 't1' || v.id === 't2') && (!v.assigned_to || v.escalated) ? 'affected ' : '') + (v.escalated ? 'escalated' : !v.assigned_to ? 'open' : '')} aria-pressed={selected === v.id} onClick={() => onSelect(v.id)}>
